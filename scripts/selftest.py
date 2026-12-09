@@ -47,6 +47,11 @@ class Step:
 
 
 
+def write(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--keep", action="store_true")
@@ -83,8 +88,7 @@ def main(argv=None) -> int:
         dup["instruction"] = "Rebuild the same OA(8,7,2,2) via Sylvester doubling, reworded"
         extra.append(dup)
         dupfile = work / "20_expanded_dup.jsonl"
-        dupfile.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in extra) + "\n",
-                           encoding="utf-8", newline="\n")
+        write(dupfile, "\n".join(json.dumps(r, ensure_ascii=False) for r in extra) + "\n")
 
         s.run("merging with duplicate detection", [
             HERE / "dedupe_merge.py", "--core", work / "11_core.jsonl", "--extra", dupfile,
@@ -121,7 +125,7 @@ def main(argv=None) -> int:
         store["chunks"][0]["text"] = store["chunks"][0]["text"].replace(
             "orthogonal", "ORTHOGONAL", 1)
         drifted = work / "chunks_drift.json"
-        drifted.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+        write(drifted, json.dumps(store, ensure_ascii=False))
         s.run("rejecting a chunk store that drifted from the source", [
             HERE / "add_meta.py", "--input", work / "train.jsonl",
             "--out", work / "50_drift.jsonl", "--chunks", drifted, "--book", "demo",
@@ -134,8 +138,7 @@ def main(argv=None) -> int:
         bad = work / "bad_records.jsonl"
         rows = [core[0], dict(core[1])]
         rows[1]["output"] = rows[1]["output"].replace("## Verification plan", "## Notes")
-        bad.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
-                       encoding="utf-8", newline="\n")
+        write(bad, "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
         s.run("rejecting a record with no verification section", [
             HERE / "validate_entries.py", "--input", bad, "--out", work / "bad1.jsonl",
             "--lang", "en", "--no-rag", "--run", "--python", py, "--allow-rejects"],
@@ -146,17 +149,16 @@ def main(argv=None) -> int:
 
         pages = work / "pages"
         pages.mkdir()
-        (pages / "p001.tex").write_text(
-            "% p001 | book page 1\n\\section{Definition}\\label{sec:1.1}\n"
-            "Let $A$ be an array.\n", encoding="utf-8", newline="\n")
-        (pages / "p002.tex").write_text(
-            "% p002 | book page 2\nThe array $A$ has strength two.\n", encoding="utf-8", newline="\n")
+        write(pages / "p001.tex",
+              "% p001 | book page 1\n\\section{Definition}\\label{sec:1.1}\n"
+              "Let $A$ be an array.\n")
+        write(pages / "p002.tex",
+              "% p002 | book page 2\nThe array $A$ has strength two.\n")
         s.run("accepting two valid page fragments", [
             HERE / "check_page_tex.py", "--src", pages])
 
-        (pages / "p002.tex").write_text(
-            "% p002 | book page 3\n\\begin{theorem}\nThe array $A$ has strength two.\n",
-            encoding="utf-8", newline="\n")
+        write(pages / "p002.tex",
+              "% p002 | book page 3\n\\begin{theorem}\nThe array $A$ has strength two.\n")
         s.run("rejecting a broken page fragment", [
             HERE / "check_page_tex.py", "--src", pages], expect=1)
 
