@@ -177,7 +177,7 @@ python scripts/dedupe_merge.py --core _work/core_meta.jsonl \
 ```
 
 Read `merge_report.json` before moving on: the duplicate counts (instruction, design)
-and the `RESULT without design matrix` count tell you whether the expansion agents
+and the `RESULT without a comparable value` count tell you whether the expansion agents
 produced real designs or only rephrasing.
 
 ## Stage 5 — split, retrieval sections, audit

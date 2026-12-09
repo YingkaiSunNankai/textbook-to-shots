@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Merge extraction and expansion outputs and drop duplicate designs.
+"""Merge extraction and expansion outputs and drop duplicates.
 
 Two records are the same item when
 
 * their instructions are near-identical (``--sim``), or
-* their Python code returns the same design matrix and parameters, even though
-  the prose differs - this is the important case: an expansion agent that
-  re-derives an array the core stage already found produces a duplicate that
-  text similarity cannot see.
+* their Python code returns the same comparable output and the same parameters,
+  even though the prose differs - an expansion agent that re-derives a result the
+  core stage already found produces a duplicate that text similarity cannot see.
 
-Design identity is read from the code's RESULT JSON: if it contains a matrix
-under ``--design-key`` (default ``design``), that matrix is canonicalised
-(rows sorted, then columns sorted by content, numbers rounded) and hashed
-together with the parameters the run agrees on.  Records whose RESULT has no
-matrix are deduplicated on instruction only, and the report says how many fell
-into that bucket, because silent under-deduplication is worse than a visible
-number.
+Output identity is read from the code's RESULT JSON.  The compared value is
+whatever the record's result is: a design matrix, a coefficient vector, a table
+of counts, a dict of estimates.  Matrices compare up to row order, numbers are
+rounded, parameters must match.  Use ``--fingerprint-key`` to name the field(s)
+explicitly; without it a short list of common names is tried (``design``,
+``matrix``, ``array``, ``table``, ``output``, ...) and then every other key.
+
+This check is optional and deliberately conservative.  Records whose RESULT has
+no comparable value are deduplicated on instruction only; the report still counts
+them, so under-deduplication stays visible without being treated as an error.
+Keeping two near-identical rows costs a little training signal; dropping two
+genuinely different results costs more.
 
 Core records are kept before expansion records, so an expansion duplicate is
 always the one dropped.
@@ -67,13 +71,13 @@ def params_of(obj):
     return out
 
 
-def fingerprint(row, res, design_key):
+def fingerprint(row, res, keys):
     obj = T.result_json(res["stdout_tail"] or "")
     if obj is None:
         return None, "no RESULT json"
-    fp = T.design_fingerprint(obj, params_of(obj), design_key)
+    fp = T.result_fingerprint(obj, params_of(obj), keys)
     if fp is None:
-        return None, "RESULT has no design matrix"
+        return None, "RESULT has no comparable value"
     return fp, ""
 
 
@@ -86,14 +90,17 @@ def main(argv=None):
     ap.add_argument("--report", default="")
     ap.add_argument("--sim", type=float, default=0.98)
     ap.add_argument("--lang", default="zh", choices=("zh", "en"))
-    ap.add_argument("--design-key", default="design")
-    ap.add_argument("--run", action="store_true", help="execute code (required for design dedupe)")
+    ap.add_argument("--fingerprint-key", nargs="+", default=None,
+                    help="RESULT field(s) that identify the output; default: auto-detect")
+    ap.add_argument("--design-key", default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--run", action="store_true", help="execute code (needed for output dedupe)")
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--allow-code-failures", action="store_true",
                     help="do not fail when some records' code does not run")
     args = ap.parse_args(argv)
+    keys = args.fingerprint_key or ([args.design_key] if args.design_key else None)
 
     staged = []
     for tag, paths in (("core", T.expand_paths(args.core)),
@@ -115,26 +122,26 @@ def main(argv=None):
     if args.run:
         results = run_rows(rows, timeout=args.timeout, jobs=args.jobs, python=args.python)
         survivors = []
-        no_design = 0
+        no_fp = 0
         for row, res in zip(rows, results):
             if not res["ok"]:
                 failures.append({"instruction": row["instruction"][:90],
                                  "stderr": (res["stderr_tail"] or "").strip().splitlines()[-1:] or ["(no stderr)"]})
                 continue
-            fp, why = fingerprint(row, res, args.design_key)
+            fp, why = fingerprint(row, res, keys)
             if fp is None:
-                no_design += 1
+                no_fp += 1
             else:
                 fingerprints[id(row)] = fp
             survivors.append(row)
         rows = survivors
     else:
-        no_design = len(rows)
+        no_fp = len(rows)
         why = "run skipped (--run not given)"
 
     kept, duplicates = [], []
     seen_instr = []
-    seen_design = {}
+    seen_output = {}
     for row in rows:
         key = T.norm_instr(row["instruction"])
         dup = None
@@ -144,13 +151,13 @@ def main(argv=None):
                 break
         if dup is None:
             fp = fingerprints.get(id(row))
-            if fp is not None and fp in seen_design:
-                dup = ("design", seen_design[fp])
+            if fp is not None and fp in seen_output:
+                dup = ("same output", seen_output[fp])
         if dup is None:
             seen_instr.append((row, key))
             fp = fingerprints.get(id(row))
             if fp is not None:
-                seen_design.setdefault(fp, row)
+                seen_output.setdefault(fp, row)
             kept.append(row)
         else:
             kind, prev = dup
@@ -171,19 +178,21 @@ def main(argv=None):
         "inputs": {"core": args.core, "extra": args.extra},
         "counts": {"staged": len(staged), "structurally_rejected": len(struct_rejected),
                    "code_failed": len(failures), "kept": n, "duplicates": len(duplicates),
-                   "result_without_design": no_design},
+                   "same_output": sum(1 for d in duplicates if d["reason"] == "same output"),
+                   "missing_fingerprint": no_fp},
         "structurally_rejected": struct_rejected[:40],
         "code_failures": failures[:40],
         "duplicates": duplicates[:100],
-        "design_dedupe": bool(args.run),
+        "output_dedupe": bool(args.run),
     }
     if args.report:
         T.dump_json(args.report, report)
 
     print("staged %d -> kept %d (struct reject %d, code fail %d, duplicates %d)"
           % (len(staged), n, len(struct_rejected), len(failures), len(duplicates)))
-    print("duplicate designs dropped: %d; RESULT without design matrix: %d (%s)"
-          % (sum(1 for d in duplicates if d["reason"] == "design"), no_design,
+    print("duplicates dropped: %d by wording, %d by same output; RESULT without a comparable value: %d (%s)"
+          % (sum(1 for d in duplicates if d["reason"] == "instruction"),
+             sum(1 for d in duplicates if d["reason"] == "same output"), no_fp,
              "run skipped" if not args.run else "checked"))
     for dup in duplicates[:6]:
         print("  dup[%s] %s" % (dup["reason"], dup["dropped"]))

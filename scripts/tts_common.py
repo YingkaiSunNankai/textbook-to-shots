@@ -270,32 +270,69 @@ def _scalar(value):
     return str(value)
 
 
+def canonical_value(value):
+    """Order-independent, float-tolerant form of any RESULT value.
+
+    Matrices (a list of equal-length lists) compare up to row order; other
+    containers keep their order, because in a vector the order usually carries
+    meaning and a false merge costs more than a missed duplicate.
+    """
+    if value is None or isinstance(value, bool) or isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return round(value, 6)
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        return {str(k): canonical_value(v)
+                for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
+    if isinstance(value, (list, tuple)):
+        items = [canonical_value(v) for v in value]
+        if items and all(isinstance(v, (list, tuple)) for v in value) \
+                and len({len(v) for v in value}) == 1:
+            return sorted(items, key=lambda r: json.dumps(r, sort_keys=True,
+                                                          separators=(",", ":"), default=str))
+        return items
+    return str(value)
+
+
 def canonical_design(rows) -> str:
-    """Order-independent canonical form of a design matrix (rows x columns)."""
-    rows = [[_scalar(v) for v in row] for row in rows]
-    rows.sort()
-    k = max((len(r) for r in rows), default=0)
-    order = sorted(range(k), key=lambda j: [row[j] if j < len(row) else None for row in rows])
-    return json.dumps([[row[j] if j < len(row) else None for j in order] for row in rows],
-                      separators=(",", ":"))
+    """Canonical JSON form of a design matrix (kept for older callers)."""
+    return json.dumps(canonical_value(rows), separators=(",", ":"))
 
 
-def design_fingerprint(obj, params=None, design_key="design"):
-    """Stable id of a design: canonical matrix + the parameters that must match.
+FINGERPRINT_KEYS = ("design", "matrix", "array", "table", "output", "result",
+                    "values", "value", "coefficients", "vectors", "estimates",
+                    "construction", "oa")
 
-    Returns None when the RESULT object carries no design matrix, in which case
-    callers should fall back to instruction-level deduplication only.
+
+def result_fingerprint(obj, params=None, keys=None):
+    """Stable id of a record's computational output, when RESULT carries one.
+
+    Works for any comparable value: a design matrix, a list of coefficients, a
+    dict of estimates, a table of counts. With ``keys`` the lookup is restricted
+    to those fields; otherwise a list of common names is tried first, then every
+    other key. Returns None when nothing comparable is present, and callers then
+    fall back to instruction-level deduplication only.
     """
     if not isinstance(obj, dict):
         return None
-    design = obj.get(design_key)
-    if not isinstance(design, (list, tuple)) or not design:
-        return None
-    rows = design
-    if not all(isinstance(r, (list, tuple)) for r in rows):
-        return None
-    payload = {"design": canonical_design(rows), "params": params or {}}
-    return digest(json.dumps(payload, sort_keys=True, separators=(",", ":")))
+    if keys:
+        order = list(keys)
+    else:
+        order = list(FINGERPRINT_KEYS) + [k for k in obj if k not in FINGERPRINT_KEYS]
+    for key in order:
+        value = obj.get(key)
+        if isinstance(value, (list, tuple, dict)) and value:
+            payload = {"value": canonical_value(value), "params": params or {}}
+            return digest(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                     default=str))
+    return None
+
+
+def design_fingerprint(obj, params=None, design_key="design"):
+    """Backwards-compatible alias for result_fingerprint(keys=[design_key])."""
+    return result_fingerprint(obj, params, keys=[design_key])
 
 
 def tags_of(row) -> dict:

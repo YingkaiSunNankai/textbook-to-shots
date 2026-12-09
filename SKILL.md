@@ -2,7 +2,7 @@
 name: textbook-to-shots
 slug: textbook-to-shots
 displayName: "Textbook to Shots"
-version: 1.0.2
+version: 1.0.3
 summary: "把教科书或期刊论文转成微调数据集：逐页转 LaTeX、按定理切出可执行样例、按覆盖矩阵扩充、带原文行号与检索段、分层切训练/测试。"
 description: Convert a textbook or journal article (PDF) into a skill dataset for LLM fine-tuning: page-accurate LaTeX transcription, chunked extraction of executable worked examples, coverage-driven expansion, source-line provenance, retrieval/MCP sections, and a cell-stratified train/test split. Use when the task is to turn a book or paper into fine-tuning data, a RAG-cited dataset, or a set of reusable "shots" for a domain model.
 license: MIT
@@ -35,7 +35,7 @@ PDF ──► 逐页 LaTeX ──► 切块 ──► 核心样本 ──► 质
 | `_work/chunks.json` | 组装后 LaTeX 的逐行区间块，带环境标签、主题标签、token 数 |
 | `_work/core.jsonl` | 子 agent 从书里抽出的核心样本 |
 | `_work/expand/*.jsonl` | 按覆盖单元生成的扩充样本，与核心集不重叠 |
-| `_work/merged.jsonl` | 去重后的合集（按指令相似度与设计指纹两条规则） |
+| `_work/merged.jsonl` | 去重后的合集（按措辞相似度，外加可选的输出指纹） |
 | `_work/train.jsonl`、`test.jsonl` | 按覆盖单元分层的训练/测试划分，核心样本只进训练集 |
 | `_work/train_rag.jsonl`、`test_rag.jsonl` | 最终文件：元数据与检索段已补齐 |
 | `_work/audit.json` | schema、行号、标记、代码、泄漏、覆盖的终检报告 |
@@ -58,7 +58,7 @@ PDF ──► 逐页 LaTeX ──► 切块 ──► 核心样本 ──► 质
 | 1 切块 | `chunk_tex.py` | 不在公式/定理/表格内部切；行号与源文件一致 |
 | 2 抽取与质检 | `extract_batches.py`、`validate_entries.py` | 每段代码都能运行；每条记录都满足契约 |
 | 3 核心集元数据 | `add_meta.py` | 行号在源文件中真实存在；每条都能定位 |
-| 4 扩充与合并 | `expand_plan.py`、`dedupe_merge.py` | 覆盖单元补齐；没有重复设计 |
+| 4 扩充与合并 | `expand_plan.py`、`dedupe_merge.py` | 覆盖单元补齐；没有重复样本 |
 | 5 划分、检索段与终检 | `make_split.py`、`add_rag.py`、`verify_dataset.py` | 训练/测试不泄漏；审计 PASS |
 
 每个阶段都写一份机器可读的报告，上一道门禁是红的就不往下走。模型只见到门禁放行的内容，这条规则构成了整套方法的核心。
@@ -72,7 +72,7 @@ python scripts/selftest.py          # 约 20 秒，全部门禁通过才退出 0
 python scripts/selftest.py --keep   # 保留临时目录，方便看产物
 ```
 
-自测同时验证门禁确实会拦人：它会喂进一条缺验收段的记录、一个环境未闭合的页面片段、一条改写过措辞的重复设计，三样都必须被拒。
+自测同时验证门禁确实会拦人：它会喂进一条缺验收段的记录、一个环境未闭合的页面片段、一条改写过措辞、输出相同的重复样本，三样都必须被拒。
 
 真书的完整命令流程见 `examples/demo_book/README.md`，把演示路径换掉即可。
 
@@ -203,8 +203,8 @@ python scripts/add_meta.py --input _work/core.jsonl --out _work/core_meta.jsonl 
 
 * 规划：`expand_plan.py` 统计每个覆盖单元（默认 `example_type × construction`）的现状、目标与缺口，把单元分成若干 family，每个 family 附上能支撑新样本的理论锚点（块 id）。
 * 生成：一个 family 交给一个 agent，family 之间不相交，并行不会撞车；每份工作单都带同一份契约和"数字必须算出来"的约束。
-* 合并：`dedupe_merge.py` 先做结构与执行检查，再按两条规则去重——指令相似度，以及**设计指纹**（执行代码，从 `RESULT` 里读出设计矩阵，行排序、列按内容排序后连同参数一起哈希）。措辞不同但产生同一个正交表的记录会被指纹识别出来。
-* 扩充倍率：参考运行做到核心集的 6–8 倍（180 条核心约 1.0–1.5k 条）。再往上，记录开始用不同措辞重复同一个设计，正好被合并门禁拒掉。
+* 合并：`dedupe_merge.py` 先做结构与执行检查，再去重。两条规则：措辞相似度；以及**输出指纹**——执行代码，从 `RESULT` 里取一个可比较的值（设计矩阵、系数向量、计数表、估计量字典都行），数值四舍五入、矩阵按行排序后连同参数一起哈希。措辞不同但算出同一个结果的记录会被认出来。指纹只覆盖那些能给出可比输出的记录，用 `--fingerprint-key` 可以指定字段，不给就自动挑。
+* 扩充倍率：参考运行做到核心集的 6–8 倍（180 条核心约 1.0–1.5k 条）。再往上，记录开始用不同措辞重复同一个结果，正好被合并门禁拒掉。
 
 **命令**
 
@@ -218,7 +218,7 @@ python scripts/dedupe_merge.py --core _work/core_meta.jsonl \
     --run --lang zh --report _work/merge_report.json
 ```
 
-**通过条件**：合并报告的丢弃原因分布合理（措辞重复、设计重复、代码失败各自有数）；`RESULT without design matrix` 的比例可解释；每个覆盖单元达到目标数量。
+**通过条件**：合并报告里措辞重复、输出重复、代码失败各有计数；`RESULT without a comparable value` 的数量可以解释（很多题本来就没有可比输出，属于正常）；每个覆盖单元达到目标数量。去重不必做绝——剩下的样本彼此不重合即可，漏掉一条近似样本的代价，比错删两条不同结果的代价小。
 
 ## 阶段 5 划分、检索段与终检
 
@@ -280,7 +280,7 @@ verdict: PASS
 * **阶段 2**：抽取重点放在方法节、算例和算法框；附录里常放着正文只提了一句的构造，往往是最可执行的部分。
 * **阶段 3**：`source` 写成 `作者 (年份) §3.2`；检索定位仍是 `chunk_id` 加行号；论文的定理编号通常不与表格共用，计数器规则可以放宽。
 * **阶段 4**：扩充靠参数扫描（论文自己家族里不同的 `N`、`s`、`t`）；覆盖矩阵一般是 `example_type × 参数区间`。
-* **阶段 5**：划分按参数区间分层，论文原例只进训练集；单篇论文超过 100–300 条就会开始注水，一篇论文是种子，三四篇同一研究线的论文并成一个命名空间，靠设计指纹互相去重。
+* **阶段 5**：划分按参数区间分层，论文原例只进训练集；单篇论文超过 100–300 条就会开始注水，一篇论文是种子，三四篇同一研究线的论文并成一个命名空间，靠输出指纹互相去重（能比就比较，不能比就按措辞去重）。
 
 ## 仓库结构
 

@@ -58,21 +58,27 @@ python scripts/dedupe_merge.py --core _work/core_meta.jsonl \
 Two records are the same shot when:
 
 * their instructions are near-identical (`--sim 0.98`, normalised text), or
-* their code returns the same **design** and parameters, even under different prose.
+* their code returns the same comparable **output** and parameters, even under
+  different prose.
 
-The second test is the one that matters. It works because every record's code prints a
-`RESULT` JSON object, and if that object contains a matrix under `--design-key`
-(default `"design"`), the merger:
+The second test is optional, and it is deliberately general. Every record's code
+prints a `RESULT` JSON object; the merger takes whatever comparable value that object
+carries — a design matrix, a coefficient vector, a table of counts, a dict of
+estimates — picks it with `--fingerprint-key` when you name one and otherwise from a
+short list of common names, then:
 
 1. executes the code,
-2. canonicalises the matrix — numeric rounding, rows sorted, then columns sorted by
-   content — so that row/column permutations are the same design,
+2. canonicalises the value — numbers rounded, matrices compared up to row order,
+   dicts key-sorted; vectors keep their order, because order carries meaning and a
+   false merge is worse than a missed duplicate,
 3. hashes it together with the parameters, and drops the later duplicate.
 
-The report separates the two cases and also reports `result_without_design`: rows
-whose code returns no matrix (bounds, counts, fingerprints). Those are deduplicated on
-instruction only, and the count is printed because *silent* under-deduplication is the
-failure mode that ruins a dataset six months later.
+The report separates the two cases and also counts `missing_fingerprint`: rows whose
+code returns no comparable value (bounds, counts, a single scalar). Those are
+deduplicated on instruction only. See that number as a coverage hint, not a defect:
+most book exercises print a number, not a matrix, and demanding a matrix for every row
+would push extractors toward inventing one. The requirement is that what remains does
+not overlap, not that every row can be fingerprinted.
 
 Priority is `core` > expansion, so an expansion item that re-derives a book example
 is the one dropped — and the report says so.
@@ -104,22 +110,22 @@ instruction leakage, and a per-cell table with the number of test rows per cell.
 | signal | healthy | what it means when it is not |
 | --- | --- | --- |
 | accepted / staged | ≥ 70% | below 50%: the family brief or the anchors are bad |
-| duplicate rate (design) | 5–15% | high: families overlap despite disjoint cells (same design reached by two routes) |
-| `result_without_design` | < 40% | high: the contract stopped requiring a matrix; dedupe is blind for those rows |
+| duplicate rate (same output) | 5–15% | high: families overlap despite disjoint cells (same result reached by two routes) |
+| `missing_fingerprint` | any value, explained | 100%: no family prints a comparable value; fine for numeric-only books, suspicious for construction-heavy ones |
 | per-cell test rows | ≥ 1 in ≥ 80% of cells | low: the split is too small for the matrix |
 | difficulty mix | all three present | one label dominates: the expansion drifted to one shape |
 
-The reference run on book B: 137 generated, 9 dropped as duplicate designs, 164 total
+The reference run on book B: 137 generated, 9 dropped as duplicate outputs, 164 total
 extension rows, core/extension = 79/164, and 6.07 expansion items per core row. That
 ratio is at the upper end of useful; beyond ~8×, duplicate rate climbs steeply.
 
 ## Failure modes this stage is designed around
 
 * **Prose-level duplicates.** "Construct the OA via Sylvester doubling" vs "Build the
-  same array by doubling a Hadamard matrix" — text similarity ~0.6, same design. Caught
+  same array by doubling a Hadamard matrix" — text similarity ~0.6, same output. Caught
   by fingerprint.
-* **Row/column permutations.** Same design written with different row order — caught by
-  canonicalisation, not by comparing matrices directly.
+* **Row permutations.** Same matrix written with different row order — caught by
+  canonicalisation, not by comparing values directly.
 * **Parameter drift.** Expansion item claims `n = 12` but the code loops `n = 8`.
   Caught at the gate by `params` extraction and by the reviewer; prevent it by putting
   the parameter table in the family brief.

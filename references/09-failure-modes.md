@@ -129,8 +129,8 @@ re-running metadata for the first book — cheap only if done early.
 Symptom: expansion grows, test accuracy grows, and the model still fails on new `n` —
 the dataset is full of the same array described twice.
 Cause: text-similarity dedupe cannot see through rewordings.
-Detector: `dedupe_merge --run` design fingerprint count; duplicates by reason.
-Fix: require `design` in RESULT for construction records; drop by fingerprint.
+Detector: `dedupe_merge --run` output fingerprint count; duplicates by reason.
+Fix: name the comparable field with `--fingerprint-key`; drop by fingerprint.
 
 ### Line ranges drift after an edit
 

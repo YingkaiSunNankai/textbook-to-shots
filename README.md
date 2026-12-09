@@ -54,7 +54,7 @@ throws most of them away anyway.
    contract. Then the gate: sections present, code runs, no duplicate instructions.
 3. **Expand.** Measure which capability cells the book covers poorly, plan items for
    the gaps, and let one agent own one cell family. Merge with dedupe on instruction
-   similarity *and* on a fingerprint of the design the code produces.
+   similarity, plus an optional fingerprint of whatever the code computes.
 4. **Split and audit.** Stratify train/test over the capability cells, keep all
    textbook rows in train, then rerun everything — schema, provenance, code, leakage —
    as a final check.

@@ -66,7 +66,7 @@ Everything in the pipeline exists to protect three properties of a shot:
 | `_work/core.jsonl` | agents + `validate_entries` | `add_meta` | runs, has 5 sections |
 | `_work/core_meta.jsonl` | `add_meta` (stage 3) | `expand_plan`, merge | provenance + planner tags |
 | `_work/expand/plan.json` | `expand_plan` | expansion agents | coverage gaps are named |
-| `_work/merged.jsonl` | `dedupe_merge` | `make_split` | no duplicate designs |
+| `_work/merged.jsonl` | `dedupe_merge` | `make_split` | no duplicate shots |
 | `_work/train.jsonl`, `test.jsonl` | `make_split` | `add_meta` | stratified, leak-free |
 | `_work/train_rag.jsonl`, `test_rag.jsonl` | `add_meta` + `add_rag` | training, `verify_dataset` | retrieval behaviour taught |
 | `_work/audit.json` | `verify_dataset` | you | the dataset is shippable |

@@ -45,7 +45,7 @@ write an empty file and a note in `_work/raw/batch_0007.notes.md`."
 
 Each `fam-NN-*.md` contains the cell table, the anchors and the seeds. The launch line
 adds only the output path (`_work/expand/exp_fam_NN.jsonl`) and "every number must be
-recomputed by your code; the RESULT object must include the design matrix".
+recomputed by your code; the RESULT object must include the checkable output".
 
 ### Reviewer
 
