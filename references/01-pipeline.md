@@ -9,7 +9,7 @@ deliverables are `tex_output/`, `_work/*.jsonl`, `_work/audit.json` and the repo
 
 ---
 
-## Stage 0 — reconnaissance
+## Stage 0a — reconnaissance
 
 ```bash
 python scripts/pdf_pages.py info --pdf book.pdf --json _work/pdf_info.json
@@ -137,14 +137,13 @@ Reject reasons to expect and what they mean:
 is not "is this true?" but "could a competent reader, given only the input, produce
 this output?" — a record that assumes a table that is not in the input is a bad shot.
 
-## Stage 3 — metadata, split, retrieval sections
+## Stage 3 — core metadata
 
-Metadata is applied twice, deliberately: once to the core set, because the planner in
-stage 4 reads its tag fields; and once to the final `train.jsonl` / `test.jsonl`, so
-every row — extracted or generated — carries the same fields.
+Metadata is applied twice: once here, to the core set, because the planner in stage 4
+reads its tag fields; and once in stage 5, to the final `train.jsonl` / `test.jsonl`,
+so every row — extracted or generated — carries the same fields.
 
 ```bash
-# 3a. core metadata (planner input)
 python scripts/add_meta.py --input _work/core.jsonl --out _work/core_meta.jsonl \
     --chunks _work/chunks.json --book bookA --namespace bookA --split train \
     --src tex_output --report _work/core_meta_report.json
@@ -158,7 +157,7 @@ patch line numbers by hand; re-chunk and re-run.
 
 The split is computed after merge (stage 4), because the expansion rows participate.
 
-## Stage 4 — expansion, merge, audit
+## Stage 4 — expansion and merge
 
 ```bash
 python scripts/expand_plan.py --core _work/core_meta.jsonl --chunks _work/chunks.json \
@@ -175,8 +174,15 @@ Run the families in parallel, each writing `_work/expand/exp_fam_NN.jsonl`. Then
 python scripts/dedupe_merge.py --core _work/core_meta.jsonl \
     --extra _work/expand/exp_fam_*.jsonl --out _work/merged.jsonl \
     --run --lang zh --report _work/merge_report.json
+```
 
-# 3b. split, then metadata + retrieval sections on the final files
+Read `merge_report.json` before moving on: the duplicate counts (instruction, design)
+and the `RESULT without design matrix` count tell you whether the expansion agents
+produced real designs or only rephrasing.
+
+## Stage 5 — split, retrieval sections, audit
+
+```bash
 python scripts/make_split.py --input _work/merged.jsonl --out-dir _work
 python scripts/add_meta.py --input _work/train.jsonl --out _work/train_meta.jsonl \
     --chunks _work/chunks.json --book bookA --namespace bookA --src tex_output --split train

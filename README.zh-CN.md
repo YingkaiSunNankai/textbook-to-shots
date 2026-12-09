@@ -25,7 +25,7 @@ PDF ──► LaTeX 页面分片 ──► 原样切块 ──► 抽取 shots �
 
 一本 345 页的书大约出 180 条。这个数字经常让人失望，但它差不多就是书里真正可执行的方法数目。硬凑到两千条只会得到一堆改写，合并门禁会把它们扔掉。
 
-## 五个阶段
+## 六个阶段
 
 0. **转写**。逐页渲染，把 PDF 切成 shard，一个子 agent 负责一个 shard。以"页"为单位，而且一条定理/表格从哪页开始就在那页写完——这条规矩是几十个 agent 同时写一本书还不露缝的前提。`check_page_tex.py` 负责守它。
 1. **切块**。在顶层块边界切，绝不切进定理、表格、独立公式内部。块保留行号，后面所有引用才查得回去。
@@ -118,7 +118,7 @@ Python 3.9+，只用标准库。渲染页面要 `pdftoppm`（poppler）或 `gs`�
 | `templates/` | 给 writer / extractor / reviewer 的提示词 |
 | `examples/demo_book/` | 一本原创小书，6 条已校验样本和生成它们的命令 |
 
-除了这份说明，如果只读一个文件，读 `references/01-pipeline.md`，五个阶段带命令和预期输出走一遍。`references/09-failure-modes.md` 是那种"其他都丢了也要留着"的文档。
+除了这份说明，如果只读一个文件，读 `references/01-pipeline.md`，六个阶段带命令和预期输出走一遍。`references/09-failure-modes.md` 是那种"其他都丢了也要留着"的文档。
 
 ## 许可
 

@@ -164,7 +164,7 @@ also used on Linux.
 | `examples/demo_book/` | a small original book with 6 verified rows and the commands that made them |
 
 If you only read one file besides this one, read `references/01-pipeline.md`; it walks
-all five stages with the commands and the expected output. `references/09-failure-modes.md`
+all six stages with the commands and the expected output. `references/09-failure-modes.md`
 is the one I would keep if the rest were lost.
 
 ## License

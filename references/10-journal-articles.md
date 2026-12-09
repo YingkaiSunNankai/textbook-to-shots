@@ -3,7 +3,7 @@
 Books and papers differ less than they appear. Both contain definitions, worked
 constructions, theorems with proofs, and numerical examples. What changes is scale,
 numbering, and where the reproducible content lives. This file is the delta sheet: run
-the same five stages, with the adjustments below.
+the same six stages, with the adjustments below.
 
 ## What stays identical
 

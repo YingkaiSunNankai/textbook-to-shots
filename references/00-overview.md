@@ -34,7 +34,7 @@ Everything in the pipeline exists to protect three properties of a shot:
                  +---------------------------------+--> validate_entries
                                                         (structure + code)
                                                                           |
-                 +------------ stage 3a -----------+                      v
+                 +------------ stage 3 ------------+                      v
  core.jsonl  --> | add_meta                        |--> core_meta.jsonl
                  +---------------------------------+    (planner input)
                                                                           |
@@ -43,7 +43,7 @@ Everything in the pipeline exists to protect three properties of a shot:
                  | dedupe_merge                    |--> merged.jsonl
                  +---------------------------------+
                                                                           |
-                 +------------ stage 3b -----------+                      v
+                 +------------ stage 5 ------------+                      v
  merged      --> | make_split -> add_meta ->       |--> train_rag.jsonl,
                  | add_rag                         |     test_rag.jsonl
                  +---------------------------------+
@@ -64,7 +64,7 @@ Everything in the pipeline exists to protect three properties of a shot:
 | `_work/chunks.json` | `chunk_tex` | extraction, metadata, audit | verbatim line ranges |
 | `_work/batches/*.md` | `extract_batches` | extraction agents | contract is in the prompt |
 | `_work/core.jsonl` | agents + `validate_entries` | `add_meta` | runs, has 5 sections |
-| `_work/core_meta.jsonl` | `add_meta` (stage 3a) | `expand_plan`, merge | provenance + planner tags |
+| `_work/core_meta.jsonl` | `add_meta` (stage 3) | `expand_plan`, merge | provenance + planner tags |
 | `_work/expand/plan.json` | `expand_plan` | expansion agents | coverage gaps are named |
 | `_work/merged.jsonl` | `dedupe_merge` | `make_split` | no duplicate designs |
 | `_work/train.jsonl`, `test.jsonl` | `make_split` | `add_meta` | stratified, leak-free |
