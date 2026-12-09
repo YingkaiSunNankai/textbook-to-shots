@@ -1,7 +1,19 @@
 ---
 name: textbook-to-shots
+slug: textbook-to-shots
+displayName: "Textbook to Shots"
+version: 1.0.0
+summary: "把教科书或期刊论文转成微调数据集：逐页转 LaTeX、按定理切出可执行样例、按覆盖矩阵扩充、带原文行号与检索段、分层切训练/测试。"
 description: Convert a textbook or journal article (PDF) into a skill dataset for LLM fine-tuning: page-accurate LaTeX transcription, chunked extraction of executable worked examples, coverage-driven expansion, source-line provenance, retrieval/MCP sections, and a cell-stratified train/test split. Use when the task is to turn a book or paper into fine-tuning data, a RAG-cited dataset, or a set of reusable "shots" for a domain model.
 license: MIT
+agent_created: true
+triggers:
+  - 教科书转数据集
+  - 论文转微调数据
+  - 书籍转 skill
+  - textbook to dataset
+  - pdf to fine-tuning data
+  - latex transcription pipeline
 ---
 
 # textbook-to-shots
