@@ -16,6 +16,13 @@ PDF ──► LaTeX page fragments ──► verbatim chunks ──► extracted
                  train/test split ◄── RAG/MCP sections ◄── metadata ◄── expansion + dedupe
 ```
 
+Two ways to get it: `git clone https://github.com/YingkaiSunNankai/textbook-to-shots`
+for everything, or install the packaged copy from
+[SkillHub](https://skillhub.cn/skills/textbook-to-shots) if you only want your agent to
+load the skill. The SkillHub packager drops `.tex` files, so the demo chapters travel
+there as `examples/demo_book/sources.json`; the self test rebuilds them when the `.tex`
+files are missing.
+
 ## What one row looks like
 
 ```

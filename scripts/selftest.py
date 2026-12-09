@@ -52,11 +52,37 @@ def write(path, text):
         fh.write(text)
 
 
+def demo_chapters(work, force_json=False):
+    """Return a directory holding the demo ``.tex`` chapters.
+
+    The SkillHub package filter drops ``.tex`` files, so the demo text also
+    ships as ``examples/demo_book/sources.json``; when the ``.tex`` files are
+    absent (or ``force_json`` is set) the chapters are rebuilt from the bundle.
+    """
+    src = DEMO / "chapters"
+    have = sorted(src.glob("*.tex")) if src.is_dir() else []
+    if have and not force_json:
+        return src, "from examples/demo_book/chapters (%d files)" % len(have)
+
+    bundle = DEMO / "sources.json"
+    if not bundle.exists():
+        raise SystemExit("demo sources missing: neither chapters/*.tex nor sources.json")
+    data = json.loads(bundle.read_text(encoding="utf-8"))
+    out = work / "demo_chapters"
+    out.mkdir(parents=True, exist_ok=True)
+    for item in data["files"]:
+        write(out / item["name"], item["text"])
+    return out, "rebuilt from sources.json (%d files)" % len(data["files"])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--from-json", action="store_true",
+                    help="rebuild the demo chapters from sources.json even when "
+                         "the .tex files are present (what a SkillHub install sees)")
     args = ap.parse_args(argv)
 
     work = Path(tempfile.mkdtemp(prefix="tts_selftest_"))
@@ -64,10 +90,12 @@ def main(argv=None) -> int:
     s = Step(args.verbose)
     py = args.python
     chunks = work / "chunks.json"
+    chapters, how = demo_chapters(work, args.from_json)
+    print("demo chapters:", how)
 
     try:
         s.run("chunking demo chapters", [
-            HERE / "chunk_tex.py", "--src", DEMO / "chapters", "--book", "demo",
+            HERE / "chunk_tex.py", "--src", chapters, "--book", "demo",
             "--namespace", "demo", "--order", "chapter01,chapter02",
             "--out", chunks, "--max-tokens", "400", "--min-tokens", "60"])
 
@@ -108,7 +136,7 @@ def main(argv=None) -> int:
                 HERE / "add_meta.py", "--input", work / ("%s.jsonl" % split),
                 "--out", work / ("50_%s.jsonl" % split), "--chunks", chunks,
                 "--book", "demo", "--namespace", "demo", "--split", split,
-                "--src", DEMO / "chapters"])
+                "--src", chapters])
 
         for split in ("train", "test"):
             s.run("inserting RAG/MCP sections (%s)" % split, [
@@ -129,7 +157,7 @@ def main(argv=None) -> int:
         s.run("rejecting a chunk store that drifted from the source", [
             HERE / "add_meta.py", "--input", work / "train.jsonl",
             "--out", work / "50_drift.jsonl", "--chunks", drifted, "--book", "demo",
-            "--namespace", "demo", "--split", "train", "--src", DEMO / "chapters"],
+            "--namespace", "demo", "--split", "train", "--src", chapters],
             expect=2)
 
         # ------------------------------------------------------------------

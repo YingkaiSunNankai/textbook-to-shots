@@ -13,6 +13,7 @@ pipeline stage has something real to chew on.
 | `chapters/chapter02.tex` | a second chapter (chapter-counter state across files), a doubling construction, a canonical-form definition |
 | `entries_raw.jsonl` | 4 core records: index/certificate; Hadamard array with a negative control; doubling orders; canonical form with relabelling checks |
 | `entries_expanded.jsonl` | 2 derived records: index quantisation for n ∈ {4, 8, 16}; duplicate-design detection |
+| `sources.json` | the same two chapters in JSON, because the SkillHub packager drops `.tex`; keep it in sync with `python scripts/pack_demo_sources.py` (CI runs `--check`) |
 
 The dataset is intentionally small: it is the smallest corpus that runs every gate
 (chunk → extract → validate → merge → split → meta → rag → audit). `selftest.py` appends

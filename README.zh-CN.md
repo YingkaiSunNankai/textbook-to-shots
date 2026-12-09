@@ -10,6 +10,8 @@ PDF ──► LaTeX 页面分片 ──► 原样切块 ──► 抽取 shots �
               训练/测试划分 ◄── RAG/MCP 检索段 ◄── 元数据 ◄── 扩充 + 去重
 ```
 
+两种拿法：`git clone https://github.com/YingkaiSunNankai/textbook-to-shots` 拿全量（含 demo 书）；只想让 agent 加载这个技能，就装 [SkillHub](https://skillhub.cn/skills/textbook-to-shots) 上的打包版。SkillHub 的打包会过滤掉 `.tex`，所以 demo 的两章在那里是 `examples/demo_book/sources.json`，自检发现 `.tex` 不在时会自动从它还原。
+
 ## 一条样本长什么样
 
 ```
