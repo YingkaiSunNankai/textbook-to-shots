@@ -1,0 +1,26 @@
+# working material (page fragments, batches, reports) — never commit
+_work/
+out/
+build/
+.venv/
+venv/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# latex build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.pdf
+
+# os
+.DS_Store
+Thumbs.db
+desktop.ini

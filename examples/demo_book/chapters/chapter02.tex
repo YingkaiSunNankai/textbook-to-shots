@@ -1,0 +1,71 @@
+\chapter{Hadamard Matrices}
+\label{ch:2}
+
+\section{Sylvester doubling}
+\label{sec:2.1}
+
+Hadamard matrices are cheap to build: from one matrix of order $n$ we obtain
+one of order $2n$ by a block doubling. Iterating from the $1\times1$ matrix
+produces the Sylvester family, whose orders are the powers of two.
+
+\begin{definition}[Hadamard matrix]\label{def:2.1}
+An $n\times n$ matrix $H$ with entries in $\{+1,-1\}$ is a Hadamard matrix if
+$HH^{\mathsf T}=nI_{n}$, that is, if its rows are pairwise orthogonal.
+\end{definition}
+
+The doubling step is the workhorse of the theory and of every computer
+program that needs a Hadamard matrix quickly.
+
+\begin{theorem}[Doubling]\label{thm:2.1}
+If $H$ is a Hadamard matrix of order $n$, then
+\[
+  \begin{pmatrix} H & H \\ H & -H \end{pmatrix}
+\]
+is a Hadamard matrix of order $2n$.
+\end{theorem}
+
+\begin{proof}
+Let $K$ be the block matrix above. Two rows taken from the same block have
+inner product $2\cdot 0=0$ by the hypothesis on $H$; two rows taken from
+different blocks have inner product $\pm n \mp n = 0$. Each row has squared
+norm $2n$. Hence $KK^{\mathsf T}=2nI_{2n}$.
+\end{proof}
+
+\begin{example}[Sylvester orders]\label{ex:2.1}
+Starting from $H_{1}=(1)$ and applying the doubling three times gives matrices
+of orders $1,2,4,8$. Each of them must satisfy $HH^{\mathsf T}=nI_{n}$; a
+direct check over integer arithmetic is enough.
+\end{example}
+
+\section{An invariant of a design}
+\label{sec:2.2}
+
+Two designs that look different after permuting rows, permuting columns and
+renaming symbols are the same design. Recording such an invariant lets a
+program decide whether a newly generated array is genuinely new.
+
+\begin{definition}[Canonical form]\label{def:2.2}
+The \emph{canonical form} of an array is obtained by sorting its rows
+lexicographically and then sorting its columns lexicographically; the
+\emph{design fingerprint} is a hash of the canonical form together with the
+parameters $(N,k,s,t)$.
+\end{definition}
+
+\begin{table}[htbp]\centering
+\caption{Hadamard orders produced by three doublings.}
+\label{tab:2.1}
+\begin{tabular}{cc}
+\hline
+step & order \\
+\hline
+0 & 1 \\
+1 & 2 \\
+2 & 4 \\
+3 & 8 \\
+\hline
+\end{tabular}
+\end{table}
+
+The canonical form is not a complete invariant: two inequivalent arrays can
+share a fingerprint only if they are actually identical up to the allowed
+symmetries, which is precisely what a generator wants to detect.

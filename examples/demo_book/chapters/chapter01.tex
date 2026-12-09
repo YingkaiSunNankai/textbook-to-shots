@@ -1,0 +1,104 @@
+% Demo text for textbook-to-shots. Original content, MIT licensed, written for
+% this repository: it is small enough to run the whole pipeline in seconds,
+% yet it contains the shapes the pipeline must handle (definitions, theorems,
+% proofs, shared-sequence floats, examples whose code can be executed).
+\chapter{Orthogonal Arrays}
+\label{ch:1}
+
+\section{Definitions and the index}
+\label{sec:1.1}
+
+An orthogonal array is a matrix over a finite alphabet in which every small
+set of columns behaves like an independent experiment. The property that
+matters is combinatorial: every pattern of symbols on $t$ columns must appear
+exactly the same number of times.
+
+\begin{definition}[Orthogonal array]\label{def:1.1}
+Let $s\ge 2$, $t\ge 1$ and $k\ge t$ be integers. An $N\times k$ matrix $A$
+with entries in an $s$-symbol alphabet is an \emph{orthogonal array of strength
+$t$}, written $\mathrm{OA}(N,k,s,t)$, if in every $N\times t$ sub-matrix each
+of the $s^{t}$ possible rows occurs exactly
+\[
+  \lambda \;=\; \frac{N}{s^{t}}
+\]
+times. The integer $\lambda$ is the \emph{index} of the array.
+\end{definition}
+
+When $s=2$ the array is called binary. Every single column of an
+$\mathrm{OA}(N,k,s,t)$ with $t\ge 1$ is balanced: each symbol occurs $N/s$
+times, because averaging the sub-matrix counts over the other $t-1$ columns
+gives the same number for every symbol. The next table records the pair
+counts of an array that appears repeatedly in this text.
+
+\begin{table}[htbp]\centering
+\caption{The four binary symbol pairs on two columns of
+$\mathrm{OA}(8,7,2,2)$, each occurring $\lambda=2$ times.}
+\label{tab:1.1}
+\begin{tabular}{cc}
+\hline
+pair & count \\
+\hline
+00 & 2 \\
+01 & 2 \\
+10 & 2 \\
+11 & 2 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Hadamard matrices yield arrays}
+\label{sec:1.2}
+
+A Hadamard matrix is a square $\pm 1$ matrix with pairwise orthogonal rows.
+Hadamard matrices are a machine for producing orthogonal arrays of strength
+two, and the construction is completely explicit, which makes it a good first
+target for automated verification.
+
+\begin{theorem}[Hadamard arrays]\label{thm:1.1}
+Let $H$ be a Hadamard matrix of order $n\ge 4$, normalised so that its first
+column is the all-ones vector. Delete that column and replace $+1$ by $0$ and
+$-1$ by $1$. The resulting $n\times(n-1)$ matrix is an
+$\mathrm{OA}(n,n-1,2,2)$ with index $\lambda=n/4$.
+\end{theorem}
+
+\begin{proof}
+Every column of a normalised Hadamard matrix is balanced: it is orthogonal to
+the all-ones column, so it contains exactly $n/2$ entries $+1$ and $n/2$
+entries $-1$. Take two distinct remaining columns $u,v$; they are orthogonal,
+so among the $n$ rows the four sign pairs $(+,+),(+,-),(-,+),(-,-)$ occur with
+counts $a,b,c,d$ satisfying $a+d=b+c$ (orthogonality) and $a+b=a+c=n/2$
+(column balance). Hence $b=c=n/2-a$ and $d=a$, and the normalisation
+$a+b+c+d=n$ gives $a+b=n/2$. Therefore $a=b=c=d=n/4$: every pair of columns
+of the deleted matrix contains all four binary pairs equally often. Since $n$
+is a multiple of $4$ for $n\ge4$, the index $n/4$ is an integer.
+\end{proof}
+
+The normalisation step is not cosmetic. Deleting a column other than the
+all-ones one leaves a constant column behind, and a constant column destroys
+strength two for every pair that contains it; the failure is immediate in the
+pair counts and is worth checking once, because it is the most common
+misstatement of the construction.
+
+The theorem is only as good as its smallest instance, so the next example
+checks $n=8$ by brute force.
+
+\begin{example}[The order-$8$ array]\label{ex:1.1}
+The Sylvester matrix $H_{8}$ already has its first column equal to the
+all-ones vector. Delete that column, map the signs to bits, and count symbol
+pairs on all $\binom{7}{2}=21$ column pairs. The counts must all equal
+$\lambda=2$. Deleting any later column must instead produce a pair count of
+$4$ next to the constant column, which shows why the normalisation is stated
+explicitly.
+\end{example}
+
+\section{Problems}
+\label{sec:1.3}
+
+\begin{problems}
+\item Show that deleting a row instead of a column of a Hadamard matrix gives
+an array with $n-1$ rows and $n$ columns.
+\item Prove that an $\mathrm{OA}(N,k,2,2)$ with $k\ge 2$ satisfies
+$N\equiv 0 \pmod 4$.
+\item Compute the index of $\mathrm{OA}(9,4,3,2)$ and check that it is an
+integer.
+\end{problems}
